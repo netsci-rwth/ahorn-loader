@@ -3,14 +3,14 @@
 import contextlib
 import datetime as dt
 import gzip
-import json
 import logging
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import httpx
 from httpx_retries import Retry, RetryTransport
+from pydantic import TypeAdapter
 
 from .utils import get_cache_dir
 
@@ -30,13 +30,13 @@ logger = logging.getLogger(__name__)
 
 class AttachmentDict(TypedDict):
     url: str
-    size: int
+    size: NotRequired[int]
 
 
 DatasetFormat = str
 
 
-RevisionAttachmentDict = dict[DatasetFormat, AttachmentDict]
+RevisionAttachmentDict = dict[DatasetFormat, AttachmentDict | list[str]]
 
 
 class DatasetDict(TypedDict):
@@ -49,6 +49,9 @@ class DatasetDict(TypedDict):
 class DatasetsDataDict(TypedDict):
     datasets: dict[str, DatasetDict]
     time: str
+
+
+_DATASETS_DATA_ADAPTER = TypeAdapter(DatasetsDataDict)
 
 
 async def load_datasets_data_async(
@@ -67,9 +70,10 @@ async def load_datasets_data_async(
                 age_seconds,
                 cache_lifetime,
             )
-            with datasets_data_cache.open("r", encoding="utf-8") as cache_file:
-                cache: DatasetsDataDict = json.load(cache_file)
-                return cache["datasets"]
+            cache = _DATASETS_DATA_ADAPTER.validate_json(
+                datasets_data_cache.read_bytes()
+            )
+            return cache["datasets"]
 
     logger.info("Fetching datasets list from %s", DATASET_API_URL)
     async with httpx.AsyncClient(timeout=10) as client:
@@ -80,7 +84,7 @@ async def load_datasets_data_async(
     with datasets_data_cache.open("w", encoding="utf-8") as cache_file:
         cache_file.write(response.text)
 
-    response_json: DatasetsDataDict = response.json()
+    response_json = _DATASETS_DATA_ADAPTER.validate_json(response.content)
     return response_json["datasets"]
 
 
@@ -138,7 +142,11 @@ async def get_dataset_url_async(
                 f"Available revisions: {available}"
             )
 
-    available_formats = data["attachments"][revision_key]
+    available_formats: dict[DatasetFormat, AttachmentDict] = {
+        key: value
+        for key, value in data["attachments"][revision_key].items()
+        if isinstance(value, dict)
+    }
     if format not in available_formats:
         raise ValueError(
             f"Dataset '{slug}' revision {revision_key.removeprefix('revision-')} "
@@ -204,7 +212,7 @@ async def _resolve_dataset_filepath_async(
 
 
 @contextlib.contextmanager
-def _open_dataset_file(filepath: Path) -> Iterator[Iterator[str]]:
+def _open_dataset_file(filepath: Path) -> Generator[Iterator[str]]:
     """Open a dataset file and yield its text lines iterator."""
     if filepath.suffix == ".gz":
         with gzip.open(filepath, mode="rt", encoding="utf-8") as file_handle:
@@ -217,7 +225,7 @@ def _open_dataset_file(filepath: Path) -> Iterator[Iterator[str]]:
 @contextlib.asynccontextmanager
 async def read_dataset_async(
     slug: str, revision: int | None = None
-) -> AsyncIterator[Iterator[str]]:
+) -> AsyncGenerator[Iterator[str]]:
     """Download and yield a context-managed file object for the dataset lines.
 
     Examples

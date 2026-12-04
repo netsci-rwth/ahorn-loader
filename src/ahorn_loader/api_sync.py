@@ -19,7 +19,7 @@ from .api_async import (
 from .validator import Validator
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine, Iterator
+    from collections.abc import Callable, Coroutine, Generator, Iterator
     from pathlib import Path
     from typing import Any
 
@@ -135,7 +135,7 @@ def download_dataset(
 
 
 @contextlib.contextmanager
-def read_dataset(slug: str, revision: int | None = None) -> Iterator[Iterator[str]]:
+def read_dataset(slug: str, revision: int | None = None) -> Generator[Iterator[str]]:
     """Download and yield a file object for a dataset from synchronous code.
 
     Examples

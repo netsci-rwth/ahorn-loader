@@ -39,7 +39,7 @@ dev = [
     "pytest>=8.4.1",
     "pytest-cov>=6.2.1",
     "ruff>=0.12.7",
-    "ty>=0.0.44",
+    "ty>=1.1.0",
 ]
 
 [tool.pytest.ini_options]
