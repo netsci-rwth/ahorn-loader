@@ -4,7 +4,8 @@ Library and command-line application to interact with datasets in [AHORN](https:
 
 <div align="center">
 
-[![Python](https://img.shields.io/badge/python-3.12+-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.13+-blue)](https://www.python.org/)
+[![SPEC 0 — Minimum Supported Dependencies](https://img.shields.io/badge/SPEC-0-green?labelColor=%23004811&color=%235CA038)](https://scientific-python.org/specs/spec-0000/)
 [![License](https://badgen.net/github/license/netsci-rwth/ahorn-loader)](https://github.com/netsci-rwth/ahorn-loader/blob/main/LICENSE)
 [![Codecov](https://codecov.io/gh/netsci-rwth/ahorn-loader/graph/badge.svg)](https://codecov.io/gh/netsci-rwth/ahorn-loader)
 
